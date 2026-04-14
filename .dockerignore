@@ -1,0 +1,17 @@
+.git
+.gitignore
+.docker
+.dockerignore
+.idea
+.vscode
+.mvn
+*.md
+*.txt
+*.log
+target/
+build/
+.env
+.DS_Store
+*.iml
+mvnw
+mvnw.cmd

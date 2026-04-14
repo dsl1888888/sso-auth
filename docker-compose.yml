@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  # Redis service for token storage
+  redis:
+    image: redis:7-alpine
+    container_name: sso-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - sso-network
+
+  # SSO Auth Service
+  auth-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sso-auth-service
+    ports:
+      - "8080:8080"
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      SERVER_PORT: 8080
+      JWT_SECRET: my-super-secret-key-for-jwt-token-generation-minimum-256-bits-required
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - sso-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/api/auth/me"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Example: Product Service (uses auth-service token)
+  product-service:
+    image: nginx:alpine
+    container_name: product-service
+    ports:
+      - "8081:80"
+    networks:
+      - sso-network
+    depends_on:
+      - auth-service
+
+volumes:
+  redis-data:
+
+networks:
+  sso-network:
+    driver: bridge
